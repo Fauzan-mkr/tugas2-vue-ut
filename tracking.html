@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracking DO - UT</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Vue.js 2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">
+            <i class="fa-solid fa-book-open"></i> UT Bahan Ajar
+        </a>
+        <div class="navbar-nav">
+            <a href="stok.html" class="nav-link">Stok</a>
+            <a href="tracking.html" class="nav-link active">Tracking DO</a>
+        </div>
+    </nav>
+
+    <div id="app-tracking" class="container animate-fade-in" v-cloak>
+        <div class="flex justify-between items-center mb-4">
+            <h2>Pelacakan Delivery Order (DO)</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4" style="grid-template-columns: 1fr 2fr;">
+            <!-- Form Input Baru -->
+            <div class="card" style="margin-bottom: 0;">
+                <h3 class="card-title"><i class="fa-solid fa-truck-fast"></i> Input DO Baru</h3>
+                <form @submit.prevent="tambahDO" class="flex flex-col gap-4">
+                    
+                    <div class="form-group mb-0">
+                        <label class="form-label">Nomor DO (Otomatis)</label>
+                        <input type="text" v-model="formBaru.noDO" class="form-control" disabled>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="form-label">NIM Mahasiswa <span class="text-danger">*</span></label>
+                        <input type="text" v-model="formBaru.nim" class="form-control" placeholder="Hanya angka" required>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
+                        <input type="text" v-model="formBaru.nama" class="form-control" required>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="form-label">Ekspedisi <span class="text-danger">*</span></label>
+                        <select v-model="formBaru.ekspedisi" class="form-control" required>
+                            <option value="">-- Pilih Ekspedisi --</option>
+                            <option v-for="eks in pengirimanList" :key="eks.kode" :value="eks.kode">
+                                {{ eks.nama }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="form-label">Paket Bahan Ajar <span class="text-danger">*</span></label>
+                        <select v-model="formBaru.paket" class="form-control" required>
+                            <option value="">-- Pilih Paket --</option>
+                            <option v-for="pkt in paket" :key="pkt.kode" :value="pkt.kode">
+                                {{ pkt.kode }} - {{ pkt.nama }}
+                            </option>
+                        </select>
+                        
+                        <!-- Rincian Paket (Conditional) -->
+                        <div v-if="paketDetail" class="mt-4 p-3 bg-gray-100 rounded text-sm" style="background-color: #F3F4F6; border-radius: 8px; padding: 10px;">
+                            <strong>Isi Paket ({{ paketDetail.kode }}):</strong>
+                            <ul style="margin-top: 5px; margin-left: 20px;">
+                                <li v-for="mk in paketDetail.isi" :key="mk">{{ mk }}</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="form-label">Tanggal Kirim</label>
+                        <input type="date" v-model="formBaru.tanggalKirim" class="form-control" required>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="form-label">Total Harga (Otomatis dari Paket)</label>
+                        <div class="form-control" style="background-color: #F9FAFB; font-weight: bold;">
+                            {{ formatRupiah(formBaru.total) }}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary mt-4"><i class="fa-solid fa-paper-plane"></i> Buat Delivery Order</button>
+                </form>
+            </div>
+
+            <!-- List DO -->
+            <div class="card table-responsive" style="margin-bottom: 0;">
+                <h3 class="card-title"><i class="fa-solid fa-list-ul"></i> Daftar Pengiriman DO</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No. DO</th>
+                            <th>Mahasiswa</th>
+                            <th>Ekspedisi</th>
+                            <th>Paket</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-if="trackingList.length === 0">
+                            <td colspan="6" class="text-center">Belum ada data DO.</td>
+                        </tr>
+                        <tr v-for="item in trackingList" :key="item.noDO">
+                            <td><strong>{{ item.noDO }}</strong></td>
+                            <td>
+                                {{ item.nama }}<br>
+                                <small class="text-muted">{{ item.nim }}</small>
+                            </td>
+                            <td>{{ getNamaEkspedisi(item.ekspedisi) }}</td>
+                            <td>
+                                {{ item.paket }}<br>
+                                <small class="text-muted">{{ formatRupiah(item.total) }}</small>
+                            </td>
+                            <td>{{ item.tanggalKirim }}</td>
+                            <td>
+                                <span class="badge status-aman" style="background-color: #E0E7FF; color: var(--primary-color);">
+                                    <i class="fa-solid fa-box"></i> {{ item.status }}
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script App -->
+    <script src="js/tracking-app.js"></script>
+    <style>
+        [v-cloak] { display: none; }
+        .text-danger { color: var(--status-danger-text); }
+        .bg-gray-100 { background-color: #F3F4F6; }
+        .rounded { border-radius: 0.25rem; }
+        .p-3 { padding: 0.75rem; }
+        .text-sm { font-size: 0.875rem; }
+    </style>
+</body>
+</html>
